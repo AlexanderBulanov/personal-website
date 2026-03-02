@@ -1,0 +1,189 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const projects = [
+  {
+    title: 'IoT Sensor Platform',
+    description: 'Full-stack firmware and cloud pipeline for industrial environment sensors. Custom STM32 firmware, MQTT broker, and real-time dashboard.',
+    category: 'Firmware',
+    year: '2025',
+    color: '#d4ddc8',
+  },
+  {
+    title: 'Real-Time Data Engine',
+    description: 'High-throughput backend service processing 50k+ telemetry events/sec. Built with Go, gRPC, and TimescaleDB.',
+    category: 'Backend',
+    year: '2025',
+    color: '#c8d4c0',
+  },
+  {
+    title: 'OTA Update System',
+    description: 'Secure over-the-air firmware update infrastructure for a fleet of 10k+ embedded devices. Delta updates, rollback, and monitoring.',
+    category: 'Firmware',
+    year: '2024',
+    color: '#cdd6c4',
+  },
+  {
+    title: 'Edge Gateway',
+    description: 'ARM-based edge computing gateway running custom Linux. Protocol translation between Modbus, BLE, and MQTT.',
+    category: 'Systems',
+    year: '2024',
+    color: '#d8dcc8',
+  },
+  {
+    title: 'API Platform',
+    description: 'Multi-tenant REST/gRPC API serving device management, auth, and analytics. Kubernetes-native with automated scaling.',
+    category: 'Backend',
+    year: '2024',
+    color: '#c4d0c8',
+  },
+  {
+    title: 'Motor Controller Firmware',
+    description: 'Real-time motor control firmware for brushless DC motors. Field-oriented control, CAN bus integration, and safety watchdog.',
+    category: 'Firmware',
+    year: '2023',
+    color: '#d0d8c0',
+  },
+];
+---
+
+<Layout title="Portfolio — Alexander Bulanov" description="Selected projects and case studies.">
+  <section class="work-page">
+    <div class="container">
+      <div class="page-header animate-in">
+        <p class="label">Portfolio</p>
+        <h1 class="page-title">Selected work</h1>
+        <p class="page-desc">
+          Projects spanning firmware, backend systems, and the
+          infrastructure that connects hardware to the cloud.
+        </p>
+      </div>
+
+      <div class="divider animate-in animate-in-delay-1"></div>
+
+      <div class="project-list">
+        {projects.map((project, i) => (
+          <article class={`project-item animate-in animate-in-delay-${Math.min(i + 1, 4)}`}>
+            <div class="project-image" style={`background-color: ${project.color};`}></div>
+            <div class="project-details">
+              <div class="project-meta">
+                <span class="label">{project.category}</span>
+                <span class="project-year">{project.year}</span>
+              </div>
+              <h2 class="project-title">{project.title}</h2>
+              <p class="project-desc">{project.description}</p>
+              <span class="project-link">
+                View project <span class="arrow">&rarr;</span>
+              </span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .work-page {
+    padding: var(--space-xl) 0;
+  }
+
+  .page-header {
+    max-width: var(--content-width);
+    margin-bottom: var(--space-md);
+  }
+
+  .page-title {
+    margin: var(--space-xs) 0 var(--space-sm);
+  }
+
+  .page-desc {
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+
+  .project-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+  }
+
+  .project-item {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+    align-items: center;
+  }
+
+  .project-item:nth-child(even) {
+    direction: rtl;
+  }
+
+  .project-item:nth-child(even) > * {
+    direction: ltr;
+  }
+
+  .project-image {
+    aspect-ratio: 4 / 3;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    transition: transform 0.3s ease;
+  }
+
+  .project-item:hover .project-image {
+    transform: scale(1.02);
+  }
+
+  .project-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .project-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .project-year {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .project-title {
+    font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+    margin-top: 0.15rem;
+  }
+
+  .project-desc {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-accent);
+    transition: gap 0.2s ease;
+  }
+
+  .project-item:hover .project-link {
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 768px) {
+    .project-item,
+    .project-item:nth-child(even) {
+      grid-template-columns: 1fr;
+      direction: ltr;
+      gap: var(--space-sm);
+    }
+  }
+</style>

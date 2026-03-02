@@ -1,0 +1,496 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Alexander Bulanov — Software Engineer">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <p class="label animate-in">Software Engineer</p>
+        <h1 class="hero-title animate-in animate-in-delay-1">
+          I build the systems<br />
+          <em>under the surface.</em>
+        </h1>
+        <p class="hero-description animate-in animate-in-delay-2">
+          Firmware and backend engineer working at the boundary between
+          hardware and software. I write the code that talks to chips,
+          moves data through pipelines, and keeps things running when
+          no one's watching.
+        </p>
+        <div class="hero-cta animate-in animate-in-delay-3">
+          <a href="/portfolio" class="cta-link">
+            View my work
+            <span class="arrow">&rarr;</span>
+          </a>
+        </div>
+      </div>
+      <div class="hero-viz animate-in animate-in-delay-2">
+        <canvas id="scope-canvas" aria-hidden="true"></canvas>
+        <div class="scope-labels">
+          <button class="scope-label ch1 active" id="toggle-ch1" type="button">CH1 — Digital</button>
+          <button class="scope-label ch2 active" id="toggle-ch2" type="button">CH2 — Analog</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="selected-work">
+    <div class="container">
+      <div class="section-header animate-in animate-in-delay-2">
+        <p class="label">Selected Work</p>
+        <div class="divider"></div>
+      </div>
+      <div class="work-grid">
+        <a href="/portfolio" class="work-card animate-in animate-in-delay-3">
+          <div class="work-image" style="background-color: #d4ddc8;"></div>
+          <div class="work-info">
+            <h3>IoT Sensor Platform</h3>
+            <p class="work-desc">End-to-end firmware and cloud pipeline for industrial sensors</p>
+          </div>
+        </a>
+        <a href="/portfolio" class="work-card animate-in animate-in-delay-4">
+          <div class="work-image" style="background-color: #c8d4c0;"></div>
+          <div class="work-info">
+            <h3>Real-Time Data Engine</h3>
+            <p class="work-desc">High-throughput backend for processing telemetry streams</p>
+          </div>
+        </a>
+      </div>
+      <div class="section-footer animate-in animate-in-delay-4">
+        <a href="/portfolio" class="see-all">
+          All projects
+          <span class="arrow">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    padding: var(--space-xl) 0 var(--space-lg);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+    align-items: center;
+  }
+
+  .hero-content {
+    max-width: 32rem;
+  }
+
+  .hero-title {
+    margin-top: var(--space-xs);
+    margin-bottom: var(--space-sm);
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--color-accent);
+  }
+
+  .hero-description {
+    color: var(--color-text-muted);
+    font-size: 1rem;
+    line-height: 1.7;
+    max-width: 30em;
+  }
+
+  .hero-cta {
+    margin-top: var(--space-sm);
+  }
+
+  .cta-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--color-accent);
+    transition: gap 0.2s ease;
+  }
+
+  .cta-link:hover {
+    gap: 0.85rem;
+  }
+
+  .arrow {
+    transition: transform 0.2s ease;
+  }
+
+  /* === Oscilloscope === */
+  .hero-viz {
+    position: relative;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+
+  #scope-canvas {
+    width: 100%;
+    height: 300px;
+    display: block;
+  }
+
+  .scope-labels {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .scope-label {
+    font-size: 0.6rem;
+    font-family: 'DM Sans', monospace;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+    user-select: none;
+  }
+
+  .scope-label:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .scope-label.ch1.active { color: var(--color-accent); }
+  .scope-label.ch2.active { color: var(--color-text-muted); }
+
+  .scope-label:not(.active) {
+    color: var(--color-border);
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+
+  /* === Selected Work === */
+  .selected-work {
+    padding: var(--space-md) 0 var(--space-lg);
+  }
+
+  .section-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-md);
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-md);
+  }
+
+  .work-card {
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .work-card:hover {
+    transform: translateY(-4px);
+  }
+
+  .work-image {
+    aspect-ratio: 4 / 3;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--space-sm);
+  }
+
+  .work-info h3 {
+    margin-bottom: 0.25rem;
+  }
+
+  .work-desc {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+  .section-footer {
+    margin-top: var(--space-md);
+  }
+
+  .see-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    transition: color 0.2s ease, gap 0.2s ease;
+  }
+
+  .see-all:hover {
+    color: var(--color-accent);
+    gap: 0.85rem;
+  }
+
+  @media (max-width: 768px) {
+    .hero {
+      padding: var(--space-lg) 0 var(--space-md);
+    }
+
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    #scope-canvas {
+      height: 220px;
+    }
+
+    .work-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  function getColors() {
+    const s = getComputedStyle(document.documentElement);
+    return {
+      accent: s.getPropertyValue('--color-accent').trim(),
+      muted: s.getPropertyValue('--color-text-muted').trim(),
+      border: s.getPropertyValue('--color-border').trim(),
+      text: s.getPropertyValue('--color-text').trim(),
+      bg: s.getPropertyValue('--color-bg').trim(),
+      surface: s.getPropertyValue('--color-surface').trim(),
+    };
+  }
+
+  function hexRgba(hex: string, a: number) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  const scopeEl = document.getElementById('scope-canvas') as HTMLCanvasElement;
+  if (scopeEl) {
+    let ctx: CanvasRenderingContext2D;
+    let W: number, H: number;
+    let t = 0;
+    let ch1On = true;
+    let ch2On = true;
+
+    const toggleCh1 = document.getElementById('toggle-ch1');
+    const toggleCh2 = document.getElementById('toggle-ch2');
+    toggleCh1?.addEventListener('click', () => {
+      ch1On = !ch1On;
+      toggleCh1.classList.toggle('active', ch1On);
+    });
+    toggleCh2?.addEventListener('click', () => {
+      ch2On = !ch2On;
+      toggleCh2.classList.toggle('active', ch2On);
+    });
+
+    const noiseBuf = new Float32Array(4096);
+    for (let i = 0; i < noiseBuf.length; i++) {
+      noiseBuf[i] = (Math.random() - 0.5) * 2;
+    }
+
+    function noise(i: number) {
+      const idx = ((i % noiseBuf.length) + noiseBuf.length) % noiseBuf.length;
+      const lo = Math.floor(idx);
+      const hi = (lo + 1) % noiseBuf.length;
+      const frac = idx - lo;
+      return noiseBuf[lo] * (1 - frac) + noiseBuf[hi] * frac;
+    }
+
+    function squareVal(phase: number) {
+      if (phase < 0.03) return phase / 0.03;
+      if (phase < 0.47) return 1;
+      if (phase < 0.5) return 1 - (phase - 0.47) / 0.03;
+      if (phase < 0.53) return -(phase - 0.5) / 0.03;
+      if (phase < 0.97) return -1;
+      return -1 + (phase - 0.97) / 0.03;
+    }
+
+    function analogVal(phase: number, noiseIdx: number) {
+      const rt = 0.08;
+      let val: number;
+      if (phase < rt) val = Math.sin((phase / rt) * Math.PI * 0.5);
+      else if (phase < 0.5 - rt) val = 1;
+      else if (phase < 0.5 + rt) {
+        val = Math.cos(((phase - (0.5 - rt)) / (rt * 2)) * Math.PI);
+      }
+      else if (phase < 1 - rt) val = -1;
+      else val = -1 + (1 + Math.sin(((phase - (1 - rt)) / rt) * Math.PI * 0.5));
+
+      const edgeness = 1 - Math.abs(Math.abs(val) - 0.5) * 2;
+      const n = noise(noiseIdx) * (0.15 + edgeness * 0.25);
+      const ring = Math.sin(phase * Math.PI * 28) *
+        Math.exp(-Math.abs(phase - 0.08) * 18) * 0.18;
+      return val + n + ring;
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = scopeEl.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      scopeEl.width = W * dpr;
+      scopeEl.height = H * dpr;
+      ctx = scopeEl.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawTrace(
+      yCenter: number, amp: number, color: string, alpha: number,
+      lw: number, glowLw: number, glowAlpha: number,
+      fn: (x: number) => number
+    ) {
+      // Main trace
+      ctx.beginPath();
+      ctx.strokeStyle = hexRgba(color, alpha);
+      ctx.lineWidth = lw;
+      for (let x = 0; x < W; x++) {
+        const y = yCenter - fn(x) * amp;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Glow
+      ctx.beginPath();
+      ctx.strokeStyle = hexRgba(color, glowAlpha);
+      ctx.lineWidth = glowLw;
+      for (let x = 0; x < W; x += 2) {
+        const y = yCenter - fn(x) * amp;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawIdleLine(yCenter: number, color: string, headX: number) {
+      // Faint flat baseline
+      ctx.beginPath();
+      ctx.strokeStyle = hexRgba(color, 0.1);
+      ctx.lineWidth = 1;
+      ctx.moveTo(0, yCenter);
+      ctx.lineTo(W, yCenter);
+      ctx.stroke();
+
+      const trailLen = 90;
+
+      // Phosphor trail — fading line behind the dot
+      const trailStart = Math.max(0, headX - trailLen);
+      const trailEnd = Math.max(0, headX);
+      if (trailEnd > 0) {
+        const trailGrad = ctx.createLinearGradient(trailStart, 0, trailEnd, 0);
+        trailGrad.addColorStop(0, hexRgba(color, 0));
+        trailGrad.addColorStop(1, hexRgba(color, 0.35));
+        ctx.beginPath();
+        ctx.strokeStyle = trailGrad;
+        ctx.lineWidth = 1.5;
+        ctx.moveTo(trailStart, yCenter);
+        ctx.lineTo(trailEnd, yCenter);
+        ctx.stroke();
+
+        // Wider soft glow trail
+        const glowGrad = ctx.createLinearGradient(trailStart, 0, trailEnd, 0);
+        glowGrad.addColorStop(0, hexRgba(color, 0));
+        glowGrad.addColorStop(1, hexRgba(color, 0.08));
+        ctx.beginPath();
+        ctx.strokeStyle = glowGrad;
+        ctx.lineWidth = 8;
+        ctx.moveTo(trailStart, yCenter);
+        ctx.lineTo(trailEnd, yCenter);
+        ctx.stroke();
+      }
+
+      // Dot head — just a bright phosphor point
+      if (headX > -10 && headX < W + 10) {
+        const dotGrad = ctx.createRadialGradient(headX, yCenter, 0, headX, yCenter, 6);
+        dotGrad.addColorStop(0, hexRgba(color, 0.9));
+        dotGrad.addColorStop(0.3, hexRgba(color, 0.4));
+        dotGrad.addColorStop(1, hexRgba(color, 0));
+        ctx.fillStyle = dotGrad;
+        ctx.fillRect(headX - 6, yCenter - 6, 12, 12);
+      }
+    }
+
+    function draw() {
+      const c = getColors();
+      ctx.clearRect(0, 0, W, H);
+
+      // Grid
+      const gridX = 12;
+      const gridY = 8;
+      ctx.strokeStyle = hexRgba(c.border, 0.3);
+      ctx.lineWidth = 0.5;
+      for (let i = 1; i < gridX; i++) {
+        const x = (W / gridX) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let i = 1; i < gridY; i++) {
+        const y = (H / gridY) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      const scrollSpeed = 2.0;
+      const period = W / 4.5;
+      const idleDotX = (t * scrollSpeed) % W;
+
+      // CH1 — Digital square wave — top half
+      if (ch1On) {
+        drawTrace(
+          H * 0.28, H * 0.18, c.accent, 0.9, 2, 8, 0.1,
+          (x) => { const p = (((x - t * scrollSpeed) % period) + period) % period; return squareVal(p / period); }
+        );
+      } else {
+        drawIdleLine(H * 0.28, c.accent, idleDotX);
+      }
+
+      // CH2 — Analog noisy version — bottom half
+      if (ch2On) {
+        drawTrace(
+          H * 0.72, H * 0.18, c.muted, 0.75, 1.4, 6, 0.07,
+          (x) => {
+            const phase = ((((x - t * scrollSpeed) % period) + period) % period) / period;
+            const ni = (x - Math.floor(t * scrollSpeed)) * 0.8;
+            return analogVal(phase, ni);
+          }
+        );
+      } else {
+        drawIdleLine(H * 0.72, c.muted, idleDotX);
+      }
+
+      // Center divider — only when both channels visible
+      if (ch1On && ch2On) {
+        ctx.strokeStyle = hexRgba(c.border, 0.5);
+        ctx.lineWidth = 0.5;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.5);
+        ctx.lineTo(W, H * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Scanline sweep
+      const scanX = (t * 1.0) % W;
+      const grad = ctx.createLinearGradient(scanX - 50, 0, scanX + 2, 0);
+      grad.addColorStop(0, 'transparent');
+      grad.addColorStop(0.7, hexRgba(c.accent, 0.04));
+      grad.addColorStop(1, hexRgba(c.accent, 0.1));
+      ctx.fillStyle = grad;
+      ctx.fillRect(scanX - 50, 0, 52, H);
+
+      t += 0.7;
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    draw();
+    window.addEventListener('resize', resize);
+  }
+</script>

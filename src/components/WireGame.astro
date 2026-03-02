@@ -1,0 +1,1084 @@
+---
+// Wire connection minigame — connect the right plugs to navigate!
+---
+
+<div class="wire-overlay" id="wire-overlay">
+  <!-- Studio audience -->
+  <div class="audience" id="audience">
+    <div class="audience-member" data-member="0">
+      <div class="audience-avatar">😰</div>
+      <div class="audience-bubble" id="bubble-0"></div>
+    </div>
+    <div class="audience-member" data-member="1">
+      <div class="audience-avatar">😬</div>
+      <div class="audience-bubble" id="bubble-1"></div>
+    </div>
+    <div class="audience-member" data-member="2">
+      <div class="audience-avatar">🫣</div>
+      <div class="audience-bubble" id="bubble-2"></div>
+    </div>
+    <div class="audience-member" data-member="3">
+      <div class="audience-avatar">😨</div>
+      <div class="audience-bubble" id="bubble-3"></div>
+    </div>
+    <div class="audience-member" data-member="4">
+      <div class="audience-avatar">🥶</div>
+      <div class="audience-bubble" id="bubble-4"></div>
+    </div>
+  </div>
+
+  <div class="wire-panel" id="wire-panel">
+    <div class="wire-header">
+      <span class="wire-title">Connect the wires to navigate</span>
+      <span class="wire-dest" id="wire-dest"></span>
+    </div>
+    <div class="wire-timer-bar"><div class="wire-timer-fill" id="wire-timer-fill"></div></div>
+    <canvas id="wire-canvas"></canvas>
+    <div class="wire-footer">
+      <span class="wire-hint" id="wire-hint">Drag from left plugs to matching colors on the right</span>
+    </div>
+  </div>
+</div>
+
+<!-- fullscreen burn overlay for the fail state -->
+<canvas id="burn-canvas"></canvas>
+
+<style>
+  .wire-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+
+  .wire-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .wire-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+    width: 420px;
+    max-width: 92vw;
+    transition: transform 0.05s ease;
+  }
+
+  .wire-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .wire-title {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .wire-dest {
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    background: var(--color-bg);
+    padding: 0.2rem 0.6rem;
+    border-radius: 99px;
+    border: 1px solid var(--color-border);
+  }
+
+  .wire-timer-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--color-bg);
+    border-radius: 2px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+  }
+
+  .wire-timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 2px;
+    background: var(--color-accent);
+    transform-origin: left;
+    transition: background 0.3s ease;
+  }
+
+  #wire-canvas {
+    width: 100%;
+    height: 280px;
+    display: block;
+    border-radius: 8px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    cursor: crosshair;
+  }
+
+  .wire-footer {
+    margin-top: 0.6rem;
+    text-align: center;
+  }
+
+  .wire-hint {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  /* === Studio Audience === */
+  .audience {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .audience-member {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .wire-overlay.active .audience-member {
+    opacity: 1;
+  }
+
+  .audience-member[data-member="0"] { bottom: 6%; left: 8%; }
+  .audience-member[data-member="1"] { bottom: 4%; left: 25%; }
+  .audience-member[data-member="2"] { bottom: 8%; right: 8%; }
+  .audience-member[data-member="3"] { bottom: 5%; right: 22%; }
+  .audience-member[data-member="4"] { bottom: 3%; left: 48%; }
+
+  .audience-avatar {
+    font-size: 2.4rem;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
+    animation: audience-bob 2s ease-in-out infinite;
+    transition: transform 0.2s ease;
+  }
+
+  .audience-member[data-member="1"] .audience-avatar { animation-delay: -0.4s; }
+  .audience-member[data-member="2"] .audience-avatar { animation-delay: -0.9s; }
+  .audience-member[data-member="3"] .audience-avatar { animation-delay: -1.3s; }
+  .audience-member[data-member="4"] .audience-avatar { animation-delay: -1.7s; }
+
+  @keyframes audience-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  @keyframes audience-clap {
+    0%, 100% { transform: translateY(0) scale(1); }
+    15% { transform: translateY(-12px) scale(1.3); }
+    30% { transform: translateY(-4px) scale(1.05); }
+    50% { transform: translateY(-14px) scale(1.35); }
+    70% { transform: translateY(-2px) scale(1); }
+    85% { transform: translateY(-10px) scale(1.25); }
+  }
+
+  .audience-member.clapping .audience-avatar {
+    animation: audience-clap 0.6s ease-in-out infinite !important;
+  }
+
+  .audience-bubble {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%) scale(0);
+    background: var(--color-surface, #fff);
+    color: var(--color-text, #222);
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.35rem 0.65rem;
+    border-radius: 10px;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    border: 1px solid var(--color-border, #ccc);
+    opacity: 0;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+    pointer-events: none;
+    margin-bottom: 0.4rem;
+  }
+
+  .audience-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--color-surface, #fff);
+  }
+
+  .audience-bubble.visible {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+
+  @media (max-width: 640px) {
+    .audience-member { display: none; }
+  }
+
+  #burn-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 10001;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  #burn-canvas.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+</style>
+
+<script is:inline>
+(function () {
+  // Full wire pool — each round shuffles and picks a random subset (3-6 wires)
+  var ALL_WIRE_COLORS = [
+    '#e05555', '#55a8e0', '#e0c855', '#55e07a', '#c055e0', '#e09055',
+    '#e05599', '#55c8e0', '#a0e055', '#e08040', '#7055e0', '#55e0c8',
+  ];
+  var ALL_WIRE_LABELS = ['PWR', 'GND', 'SDA', 'SCL', 'CLK', 'DAT', 'TX', 'RX', 'VCC', 'RST', 'INT', 'CS'];
+  var TIME_LIMIT = 10; // seconds
+
+  // Current round's active wires
+  var wireCount = 4;
+  var activeColors = [];
+  var activeLabels = [];
+
+  // Audio line counts per phase (must match generated files)
+  var AUDIO_COUNTS = { start: 12, idle: 23, connect: 11, lowTime: 19, fail: 11, success: 12 };
+  // Text fallbacks shown in bubbles (keep short versions for display)
+  var AUDIENCE_LINES = {
+    start: [
+      "oh no not again...", "this looks hard", "you got this!! ...maybe",
+      "i'm nervous for them", "oh god here we go", "please don't mess up",
+      "my palms are sweating", "not the wire game", "FOCUS",
+      "i can't watch", "deep breaths...", "wait which color is which",
+    ],
+    idle: [
+      "take your time... wait no DON'T", "why are they HESITATING",
+      "DO SOMETHING", "the clock is TICKING!!!", "just guess??",
+      "they're completely frozen", "somebody HELP THEM", "this is painful to watch",
+      "*nervous laughter*", "just connect a wire PLEASE", "cmon cmon CMON",
+      "my heart literally cannot take this", "they're thinking so hard rn",
+      "i'm gonna be sick", "i can feel my blood pressure rising",
+      "this is AGONY", "why is this taking so long", "MAKE A MOVE",
+      "i'm literally shaking", "ARE THEY OK???", "someone call 911",
+      "this has to be a record for slowest attempt", "PLEASE I'M BEGGING",
+    ],
+    connect: [
+      "WAIT", "oh was that right??", "i think that's right",
+      "no way they got that", "ok ok ok", "one down...",
+      "LETS GOOO", "omg they did it", "wait did that match?",
+      "nice nice nice", "ok maybe they know what they're doing",
+    ],
+    lowTime: [
+      "HURRY UP!!!!!", "5 SECONDS LEFT", "OH NO OH NO", "FASTER FASTER FASTER",
+      "THEY'RE GONNA FAIL", "I CAN'T LOOK",
+      "PLEASE GOD", "GO GO GO", "TIME'S ALMOST UP!!!", "NO NO NO NO NO",
+      "THIS IS SO STRESSFUL I'M DYING", "my heart is about to EXPLODE",
+      "WE'RE ALL GONNA DIE", "THIS IS NOT A DRILL",
+      "I'M HYPERVENTILATING", "SOMEBODY DO SOMETHING", "MOVE YOUR HANDS",
+      "it's over. it's so over.", "WHY DID THEY STOP MOVING",
+    ],
+    fail: [
+      "NOOOO", "...", "i knew it", "RIP", "oh no...",
+      "that's rough buddy", "the fire", "LMAOOO",
+      "F in the chat", "they had ONE job", "it's so over",
+    ],
+    success: [
+      "YESSS", "LETS GOOO", "THEY DID IT", "NO WAY",
+      "i never doubted them", "CLUTCH", "W", "incredible",
+      "GOATED", "standing ovation", "GENIUS", "EZ",
+    ],
+  };
+
+  // Audio cache
+  var audioCache = {};
+  var vineBoomAudio = null;
+  var applauseAudio = null;
+  var clapInterval = null;
+
+  function preloadAudio(phase, idx) {
+    var key = phase + '_' + idx;
+    if (audioCache[key]) return;
+    var audio = new Audio('/audio/audience/' + key + '.mp3');
+    audio.preload = 'auto';
+    audioCache[key] = audio;
+  }
+
+  function preloadAllAudio() {
+    for (var phase in AUDIO_COUNTS) {
+      for (var i = 0; i < AUDIO_COUNTS[phase]; i++) {
+        preloadAudio(phase, i);
+      }
+    }
+    vineBoomAudio = new Audio('/audio/vineboom.mp3');
+    vineBoomAudio.preload = 'auto';
+    vineBoomAudio.volume = 0.9;
+    applauseAudio = new Audio('/audio/applause.mp3');
+    applauseAudio.preload = 'auto';
+    applauseAudio.volume = 0.85;
+  }
+
+  function playAudioLine(phase) {
+    var count = AUDIO_COUNTS[phase] || 0;
+    if (count === 0) return;
+    var idx = Math.floor(Math.random() * count);
+    var key = phase + '_' + idx;
+    var audio = audioCache[key];
+    if (audio) {
+      var clone = audio.cloneNode();
+      clone.volume = 0.7 + Math.random() * 0.3;
+      // Slight pitch variation via playbackRate
+      clone.playbackRate = 0.9 + Math.random() * 0.2;
+      clone.play().catch(function () {});
+    }
+  }
+
+  function playVineBoom() {
+    if (vineBoomAudio) {
+      var clone = vineBoomAudio.cloneNode();
+      clone.volume = 1.0;
+      clone.play().catch(function () {});
+    }
+  }
+
+  function playApplause() {
+    if (applauseAudio) {
+      var clone = applauseAudio.cloneNode();
+      clone.volume = 0.85;
+      clone.play().catch(function () {});
+    }
+  }
+
+  function startClapping() {
+    stopClapping();
+    var clapEmojis = ['👏', '🙌', '👏', '🤲', '👏'];
+    // Add clapping CSS class to all members
+    for (var i = 0; i < 5; i++) {
+      var member = document.querySelector('.audience-member[data-member="' + i + '"]');
+      if (member) member.classList.add('clapping');
+    }
+    // Rapidly cycle clap emojis
+    var tick = 0;
+    clapInterval = setInterval(function () {
+      tick++;
+      for (var i = 0; i < 5; i++) {
+        var av = document.querySelector('.audience-member[data-member="' + i + '"] .audience-avatar');
+        if (av) av.textContent = clapEmojis[(tick + i) % clapEmojis.length];
+      }
+    }, 250);
+  }
+
+  function stopClapping() {
+    if (clapInterval) { clearInterval(clapInterval); clapInterval = null; }
+    for (var i = 0; i < 5; i++) {
+      var member = document.querySelector('.audience-member[data-member="' + i + '"]');
+      if (member) member.classList.remove('clapping');
+    }
+  }
+
+  var audioBubbleTimers = [];
+  var audienceInterval = null;
+  var lastAudiencePhase = '';
+
+  var overlay, canvas, ctx, destEl, hintEl, timerFill, panel;
+  var burnCanvas, burnCtx;
+  var W, H;
+  var leftPlugs = [];
+  var rightPlugs = [];
+  var shuffledRight = [];
+  var connections = [];
+  var dragging = null;
+  var pendingHref = null;
+  var solved = false;
+  var failed = false;
+  var failFrame = 0;
+  var confettiParticles = [];
+  var fireParticles = [];
+  var animId = null;
+  var startTime = 0;
+  var timeLeft = TIME_LIMIT;
+
+  function hexRgba(hex, a) {
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function getColors() {
+    var s = getComputedStyle(document.documentElement);
+    return {
+      accent: s.getPropertyValue('--color-accent').trim(),
+      muted: s.getPropertyValue('--color-text-muted').trim(),
+      border: s.getPropertyValue('--color-border').trim(),
+      text: s.getPropertyValue('--color-text').trim(),
+      bg: s.getPropertyValue('--color-bg').trim(),
+      surface: s.getPropertyValue('--color-surface').trim(),
+    };
+  }
+
+  // === SUCCESS SOUND (Web Audio API) ===
+  function playSuccessSound() {
+    try {
+      var ac = new (window.AudioContext || window.webkitAudioContext)();
+      var gain = ac.createGain();
+      gain.connect(ac.destination);
+      gain.gain.setValueAtTime(0.45, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ac.currentTime + 1.2);
+
+      var freqs = [523.25, 659.25, 783.99, 1046.50];
+      for (var i = 0; i < freqs.length; i++) {
+        var osc = ac.createOscillator();
+        var noteGain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freqs[i];
+        noteGain.gain.setValueAtTime(0, ac.currentTime + i * 0.1);
+        noteGain.gain.linearRampToValueAtTime(0.35, ac.currentTime + i * 0.1 + 0.05);
+        noteGain.gain.exponentialRampToValueAtTime(0.01, ac.currentTime + i * 0.1 + 0.8);
+        osc.connect(noteGain);
+        noteGain.connect(gain);
+        osc.start(ac.currentTime + i * 0.1);
+        osc.stop(ac.currentTime + i * 0.1 + 1.0);
+      }
+
+      var shimmer = ac.createOscillator();
+      var shimGain = ac.createGain();
+      shimmer.type = 'triangle';
+      shimmer.frequency.value = 2093;
+      shimGain.gain.setValueAtTime(0, ac.currentTime + 0.3);
+      shimGain.gain.linearRampToValueAtTime(0.15, ac.currentTime + 0.4);
+      shimGain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 1.4);
+      shimmer.connect(shimGain);
+      shimGain.connect(gain);
+      shimmer.start(ac.currentTime + 0.3);
+      shimmer.stop(ac.currentTime + 1.5);
+    } catch (e) {}
+  }
+
+  // === STUDIO AUDIENCE ===
+  function showBubble(memberIdx, text) {
+    var bubble = document.getElementById('bubble-' + memberIdx);
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.add('visible');
+    if (audioBubbleTimers[memberIdx]) clearTimeout(audioBubbleTimers[memberIdx]);
+    audioBubbleTimers[memberIdx] = setTimeout(function () {
+      bubble.classList.remove('visible');
+    }, 2200 + Math.random() * 800);
+  }
+
+  function randomLine(bank) {
+    return bank[Math.floor(Math.random() * bank.length)];
+  }
+
+  function audienceSay(phase) {
+    var bank = AUDIENCE_LINES[phase] || AUDIENCE_LINES.idle;
+    var count = phase === 'lowTime' || phase === 'fail' || phase === 'success' ? 3 : (1 + Math.floor(Math.random() * 2));
+    var indices = [0, 1, 2, 3, 4];
+    for (var i = indices.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = indices[i]; indices[i] = indices[j]; indices[j] = t;
+    }
+    for (var k = 0; k < count; k++) {
+      (function (idx, delay) {
+        setTimeout(function () {
+          showBubble(idx, randomLine(bank));
+          // Play TTS audio for this line
+          playAudioLine(phase);
+        }, delay);
+      })(indices[k], k * (300 + Math.random() * 400));
+    }
+  }
+
+  function updateAudienceEmojis(phase) {
+    var emojis;
+    if (phase === 'fail') emojis = ['😱', '💀', '🤯', '😭', '🫠'];
+    else if (phase === 'success') emojis = ['🥳', '🎉', '🤩', '👏', '😍'];
+    else if (phase === 'lowTime') emojis = ['😰', '😱', '🫣', '😨', '🥶'];
+    else return;
+    for (var i = 0; i < 5; i++) {
+      var av = document.querySelector('.audience-member[data-member="' + i + '"] .audience-avatar');
+      if (av) av.textContent = emojis[i];
+    }
+  }
+
+  function resetAudienceEmojis() {
+    var defaults = ['😰', '😬', '🫣', '😨', '🥶'];
+    for (var i = 0; i < 5; i++) {
+      var av = document.querySelector('.audience-member[data-member="' + i + '"] .audience-avatar');
+      if (av) av.textContent = defaults[i];
+      var bubble = document.getElementById('bubble-' + i);
+      if (bubble) bubble.classList.remove('visible');
+    }
+  }
+
+  function startAudienceChatter() {
+    stopAudienceChatter();
+    lastAudiencePhase = 'start';
+    audienceSay('start');
+    audienceInterval = setInterval(function () {
+      if (solved || failed) return;
+      var phase = timeLeft < 3.5 ? 'lowTime' : 'idle';
+      if (phase !== lastAudiencePhase) {
+        updateAudienceEmojis(phase);
+        lastAudiencePhase = phase;
+      }
+      audienceSay(phase);
+      if (phase === 'lowTime') {
+        setTimeout(function () { audienceSay('lowTime'); }, 600);
+      }
+    }, 1400);
+  }
+
+  function stopAudienceChatter() {
+    if (audienceInterval) { clearInterval(audienceInterval); audienceInterval = null; }
+    for (var i = 0; i < audioBubbleTimers.length; i++) {
+      if (audioBubbleTimers[i]) clearTimeout(audioBubbleTimers[i]);
+    }
+    audioBubbleTimers = [];
+  }
+
+  function init() {
+    overlay = document.getElementById('wire-overlay');
+    canvas = document.getElementById('wire-canvas');
+    destEl = document.getElementById('wire-dest');
+    hintEl = document.getElementById('wire-hint');
+    timerFill = document.getElementById('wire-timer-fill');
+    panel = document.getElementById('wire-panel');
+    burnCanvas = document.getElementById('burn-canvas');
+    if (!canvas || !burnCanvas) return;
+    ctx = canvas.getContext('2d');
+    burnCtx = burnCanvas.getContext('2d');
+
+    // Preload all audio
+    preloadAllAudio();
+
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest('a[href]');
+      if (!link) return;
+      var href = link.getAttribute('href');
+      if (!href || href.startsWith('http') || href.startsWith('mailto')) return;
+      if (href === window.location.pathname) return;
+      e.preventDefault();
+      openGame(href);
+    });
+
+    canvas.addEventListener('mousedown', onDown);
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('mouseup', onUp);
+    canvas.addEventListener('touchstart', onTouchDown, { passive: false });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onTouchUp);
+
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay && !solved && !failed) closeGame();
+    });
+  }
+
+  function resize() {
+    var dpr = window.devicePixelRatio || 1;
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    burnCanvas.width = window.innerWidth * dpr;
+    burnCanvas.height = window.innerHeight * dpr;
+    burnCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    layoutPlugs();
+  }
+
+  function layoutPlugs() {
+    leftPlugs = [];
+    rightPlugs = [];
+    var pad = 40;
+    var usable = H - pad * 2;
+    var baseSpacing = usable / (wireCount - 1 || 1);
+    // Max jitter: 30% of spacing, clamped so plugs don't overlap or go out of bounds
+    var maxJitter = Math.min(baseSpacing * 0.3, 20);
+
+    // Generate jittered Y positions for left side
+    var leftYs = [];
+    for (var i = 0; i < wireCount; i++) {
+      var baseY = pad + baseSpacing * i;
+      var jitter = (Math.random() - 0.5) * 2 * maxJitter;
+      leftYs.push(Math.max(pad, Math.min(H - pad, baseY + jitter)));
+    }
+    // Sort to keep top-to-bottom ordering stable
+    leftYs.sort(function (a, b) { return a - b; });
+
+    // Generate independent jittered Y positions for right side
+    var rightBaseYs = [];
+    for (var i = 0; i < wireCount; i++) {
+      var baseY = pad + baseSpacing * i;
+      var jitter = (Math.random() - 0.5) * 2 * maxJitter;
+      rightBaseYs.push(Math.max(pad, Math.min(H - pad, baseY + jitter)));
+    }
+    rightBaseYs.sort(function (a, b) { return a - b; });
+
+    // Also randomize X positions slightly (left side 30-50, right side W-50 to W-30)
+    for (var i = 0; i < wireCount; i++) {
+      var lx = 30 + Math.random() * 20;
+      var rx = W - 50 + Math.random() * 20;
+      leftPlugs.push({ x: lx, y: leftYs[i], colorIdx: i });
+      rightPlugs.push({ x: rx, y: rightBaseYs[shuffledRight[i]], colorIdx: shuffledRight[i] });
+    }
+  }
+
+  function openGame(href) {
+    pendingHref = href;
+    solved = false;
+    failed = false;
+    failFrame = 0;
+    connections = [];
+    dragging = null;
+    confettiParticles = [];
+    fireParticles = [];
+    startTime = Date.now();
+    timeLeft = TIME_LIMIT;
+
+    // Randomize wire count: 3 to 6
+    wireCount = 3 + Math.floor(Math.random() * 4);
+
+    // Shuffle the entire color/label pool, then pick wireCount from it
+    var poolIndices = [];
+    for (var pi = 0; pi < ALL_WIRE_COLORS.length; pi++) poolIndices.push(pi);
+    for (var pi = poolIndices.length - 1; pi > 0; pi--) {
+      var pj = Math.floor(Math.random() * (pi + 1));
+      var pt = poolIndices[pi]; poolIndices[pi] = poolIndices[pj]; poolIndices[pj] = pt;
+    }
+    activeColors = [];
+    activeLabels = [];
+    for (var pi = 0; pi < wireCount; pi++) {
+      activeColors.push(ALL_WIRE_COLORS[poolIndices[pi]]);
+      activeLabels.push(ALL_WIRE_LABELS[poolIndices[pi]]);
+    }
+
+    // Build shuffled right-side indices
+    shuffledRight = [];
+    for (var i = 0; i < wireCount; i++) shuffledRight.push(i);
+    for (var i = shuffledRight.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = shuffledRight[i];
+      shuffledRight[i] = shuffledRight[j];
+      shuffledRight[j] = tmp;
+    }
+
+    destEl.textContent = '→ ' + href;
+    hintEl.textContent = wireCount + ' wires — match the colors!';
+    timerFill.style.transform = 'scaleX(1)';
+    timerFill.style.background = '';
+    burnCanvas.classList.remove('active');
+    stopClapping();
+    resetAudienceEmojis();
+    overlay.classList.add('active');
+    resize();
+    if (animId) cancelAnimationFrame(animId);
+    startAudienceChatter();
+    drawLoop();
+  }
+
+  function closeGame() {
+    overlay.classList.remove('active');
+    stopAudienceChatter();
+    stopClapping();
+    if (animId) cancelAnimationFrame(animId);
+  }
+
+  function triggerFail(reason) {
+    failed = true;
+    failFrame = 0;
+    hintEl.textContent = reason;
+    timerFill.style.background = '#ff4422';
+    burnCanvas.classList.add('active');
+    playVineBoom();
+    stopAudienceChatter();
+    updateAudienceEmojis('fail');
+    audienceSay('fail');
+    setTimeout(function () { audienceSay('fail'); }, 1200);
+  }
+
+  function getCanvasPos(e) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function findPlug(plugs, pos, radius) {
+    for (var i = 0; i < plugs.length; i++) {
+      var dx = plugs[i].x - pos.x;
+      var dy = plugs[i].y - pos.y;
+      if (Math.sqrt(dx * dx + dy * dy) < radius) return i;
+    }
+    return -1;
+  }
+
+  function isLeftConnected(idx) {
+    return connections.some(function (c) { return c.from === idx; });
+  }
+
+  function onDown(e) {
+    if (solved || failed) return;
+    var pos = getCanvasPos(e);
+    var idx = findPlug(leftPlugs, pos, 24);
+    if (idx >= 0 && !isLeftConnected(idx)) {
+      dragging = { fromIdx: idx, mx: pos.x, my: pos.y };
+    }
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    var pos = getCanvasPos(e);
+    dragging.mx = pos.x;
+    dragging.my = pos.y;
+  }
+
+  function onUp(e) {
+    if (!dragging) return;
+    var pos = getCanvasPos(e);
+    var ridx = findPlug(rightPlugs, pos, 24);
+    if (ridx >= 0) {
+      var rightAlreadyUsed = connections.some(function (c) { return c.to === ridx; });
+      if (!rightAlreadyUsed) {
+        var fromColor = leftPlugs[dragging.fromIdx].colorIdx;
+        var toColor = rightPlugs[ridx].colorIdx;
+        connections.push({ from: dragging.fromIdx, to: ridx, colorIdx: fromColor, correct: fromColor === toColor });
+        checkResult();
+      }
+    }
+    dragging = null;
+  }
+
+  function onTouchDown(e) { e.preventDefault(); if (e.touches.length > 0) onDown({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }); }
+  function onTouchMove(e) { e.preventDefault(); if (e.touches.length > 0) onMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }); }
+  function onTouchUp(e) { e.preventDefault(); if (e.changedTouches.length > 0) onUp({ clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY }); }
+
+  function checkResult() {
+    if (connections.length < wireCount) {
+      audienceSay('connect');
+      return;
+    }
+    var allCorrect = connections.every(function (c) { return c.correct; });
+    if (allCorrect) {
+      solved = true;
+      hintEl.textContent = 'Connection established!';
+      spawnConfetti();
+      playSuccessSound();
+      playApplause();
+      stopAudienceChatter();
+      startClapping();
+      audienceSay('success');
+      setTimeout(function () { audienceSay('success'); }, 600);
+      setTimeout(function () { audienceSay('success'); }, 1400);
+      setTimeout(function () { audienceSay('success'); }, 2200);
+      setTimeout(function () {
+        closeGame();
+        window.location.href = pendingHref;
+      }, 3500);
+    } else {
+      triggerFail('SHORT CIRCUIT — CRITICAL FAILURE');
+    }
+  }
+
+  function spawnConfetti() {
+    for (var i = 0; i < 80; i++) {
+      confettiParticles.push({
+        x: W / 2 + (Math.random() - 0.5) * 100,
+        y: H / 2,
+        vx: (Math.random() - 0.5) * 12,
+        vy: -Math.random() * 10 - 3,
+        size: Math.random() * 6 + 3,
+        color: activeColors[Math.floor(Math.random() * activeColors.length)],
+        rot: Math.random() * Math.PI * 2,
+        rotV: (Math.random() - 0.5) * 0.3,
+        life: 1,
+      });
+    }
+  }
+
+  function drawPlug(x, y, color, label, radius) {
+    var c = getColors();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = c.surface;
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = hexRgba(c.text, 0.6);
+    ctx.font = '500 9px "DM Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y + radius + 14);
+  }
+
+  function drawWire(x1, y1, x2, y2, color, alpha) {
+    var midX = (x1 + x2) / 2;
+    var midY = Math.max(y1, y2) + 30;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(midX, midY, x2, y2);
+    ctx.strokeStyle = hexRgba(color, alpha);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(midX, midY, x2, y2);
+    ctx.strokeStyle = hexRgba(color, alpha * 0.2);
+    ctx.lineWidth = 10;
+    ctx.stroke();
+  }
+
+  // ============ FIRE SYSTEM ============
+  function spawnFire(screenW, screenH) {
+    for (var i = 0; i < 8; i++) {
+      fireParticles.push({
+        x: Math.random() * screenW,
+        y: screenH + Math.random() * 20,
+        vx: (Math.random() - 0.5) * 3,
+        vy: -Math.random() * 4 - 2,
+        size: Math.random() * 30 + 10,
+        life: 1,
+        decay: 0.008 + Math.random() * 0.008,
+        hue: Math.random() < 0.6 ? 0 : (Math.random() < 0.5 ? 25 : 45),
+      });
+    }
+    for (var i = 0; i < 3; i++) {
+      fireParticles.push({
+        x: Math.random() * screenW,
+        y: screenH * (0.5 + Math.random() * 0.5),
+        vx: (Math.random() - 0.5) * 2,
+        vy: -Math.random() * 6 - 1,
+        size: Math.random() * 4 + 1,
+        life: 1,
+        decay: 0.005 + Math.random() * 0.01,
+        hue: 40 + Math.random() * 20,
+      });
+    }
+  }
+
+  function drawBurn(screenW, screenH) {
+    burnCtx.clearRect(0, 0, screenW, screenH);
+    spawnFire(screenW, screenH);
+
+    for (var i = fireParticles.length - 1; i >= 0; i--) {
+      var p = fireParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy -= 0.03;
+      p.vx *= 0.99;
+      p.life -= p.decay;
+      if (p.life <= 0) { fireParticles.splice(i, 1); continue; }
+
+      var alpha = p.life * 0.7;
+      var sat = 100 - (1 - p.life) * 30;
+      var light = 50 + (1 - p.life) * 15;
+
+      if (p.size > 6) {
+        var grad = burnCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * p.life);
+        grad.addColorStop(0, 'hsla(' + p.hue + ',' + sat + '%,' + (light + 15) + '%,' + alpha + ')');
+        grad.addColorStop(0.4, 'hsla(' + (p.hue + 10) + ',' + sat + '%,' + light + '%,' + (alpha * 0.6) + ')');
+        grad.addColorStop(1, 'hsla(' + p.hue + ',100%,20%,0)');
+        burnCtx.fillStyle = grad;
+        burnCtx.fillRect(p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
+      } else {
+        burnCtx.beginPath();
+        burnCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        burnCtx.fillStyle = 'hsla(' + p.hue + ',' + sat + '%,' + (light + 20) + '%,' + alpha + ')';
+        burnCtx.fill();
+      }
+    }
+
+    var intensity = Math.min(failFrame / 120, 1);
+    var fireHeight = screenH * 0.3 * intensity;
+    var bottomGrad = burnCtx.createLinearGradient(0, screenH, 0, screenH - fireHeight);
+    bottomGrad.addColorStop(0, 'rgba(255, 60, 0, ' + (0.6 * intensity) + ')');
+    bottomGrad.addColorStop(0.3, 'rgba(255, 120, 0, ' + (0.3 * intensity) + ')');
+    bottomGrad.addColorStop(0.7, 'rgba(255, 80, 0, ' + (0.1 * intensity) + ')');
+    bottomGrad.addColorStop(1, 'transparent');
+    burnCtx.fillStyle = bottomGrad;
+    burnCtx.fillRect(0, screenH - fireHeight, screenW, fireHeight);
+
+    var vigAlpha = intensity * 0.5;
+    var vig = burnCtx.createRadialGradient(screenW / 2, screenH / 2, screenW * 0.2, screenW / 2, screenH / 2, screenW * 0.8);
+    vig.addColorStop(0, 'transparent');
+    vig.addColorStop(1, 'rgba(80, 0, 0, ' + vigAlpha + ')');
+    burnCtx.fillStyle = vig;
+    burnCtx.fillRect(0, 0, screenW, screenH);
+
+    if (failFrame > 60) {
+      var textAlpha = Math.min((failFrame - 60) / 40, 1);
+      burnCtx.font = 'bold ' + (screenW < 600 ? 28 : 48) + 'px "DM Sans", sans-serif';
+      burnCtx.textAlign = 'center';
+      burnCtx.textBaseline = 'middle';
+      burnCtx.fillStyle = 'rgba(255, 68, 34, ' + textAlpha + ')';
+      burnCtx.fillText('SYSTEM FAILURE', screenW / 2, screenH * 0.35);
+
+      if (failFrame > 100) {
+        var subAlpha = Math.min((failFrame - 100) / 30, 1);
+        burnCtx.font = '500 ' + (screenW < 600 ? 14 : 18) + 'px "DM Sans", sans-serif';
+        burnCtx.fillStyle = 'rgba(255, 150, 100, ' + subAlpha + ')';
+        burnCtx.fillText('closing connection...', screenW / 2, screenH * 0.35 + (screenW < 600 ? 36 : 52));
+      }
+    }
+  }
+
+  function drawLoop() {
+    var c = getColors();
+    ctx.clearRect(0, 0, W, H);
+
+    // Timer
+    if (!solved && !failed) {
+      var elapsed = (Date.now() - startTime) / 1000;
+      timeLeft = Math.max(TIME_LIMIT - elapsed, 0);
+      var ratio = timeLeft / TIME_LIMIT;
+      timerFill.style.transform = 'scaleX(' + ratio + ')';
+
+      if (ratio < 0.25) {
+        timerFill.style.background = '#ff4422';
+      } else if (ratio < 0.5) {
+        timerFill.style.background = '#e0c855';
+      } else {
+        timerFill.style.background = '';
+      }
+
+      if (timeLeft <= 0) {
+        triggerFail('TIME\'S UP — CONNECTION LOST');
+      }
+    }
+
+    var plugR = 14;
+
+    // Completed wires
+    for (var i = 0; i < connections.length; i++) {
+      var conn = connections[i];
+      var lp = leftPlugs[conn.from];
+      var rp = rightPlugs[conn.to];
+      var wireColor = activeColors[conn.colorIdx];
+      var alpha = failed && !conn.correct ? 0.4 : 0.8;
+      drawWire(lp.x, lp.y, rp.x, rp.y, wireColor, alpha);
+
+      if (failed && !conn.correct) {
+        var mx = (lp.x + rp.x) / 2;
+        var my = (lp.y + rp.y) / 2 + 15;
+        ctx.strokeStyle = '#ff4422';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(mx - 8, my - 8); ctx.lineTo(mx + 8, my + 8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx + 8, my - 8); ctx.lineTo(mx - 8, my + 8); ctx.stroke();
+      }
+    }
+
+    // Dragging wire
+    if (dragging) {
+      var dlp = leftPlugs[dragging.fromIdx];
+      drawWire(dlp.x, dlp.y, dragging.mx, dragging.my, activeColors[dlp.colorIdx], 0.6);
+    }
+
+    // Plugs
+    for (var i = 0; i < leftPlugs.length; i++) {
+      var connected = isLeftConnected(i);
+      var lpi = leftPlugs[i];
+      drawPlug(lpi.x, lpi.y, activeColors[lpi.colorIdx], activeLabels[i], plugR);
+      if (connected) {
+        ctx.beginPath();
+        ctx.arc(lpi.x, lpi.y, plugR + 2, 0, Math.PI * 2);
+        ctx.fillStyle = hexRgba(c.bg, 0.4);
+        ctx.fill();
+      }
+    }
+    for (var i = 0; i < rightPlugs.length; i++) {
+      var rpi = rightPlugs[i];
+      var rightUsed = connections.some(function (co) { return co.to === i; });
+      drawPlug(rpi.x, rpi.y, activeColors[rpi.colorIdx], activeLabels[rpi.colorIdx], plugR);
+      if (rightUsed) {
+        ctx.beginPath();
+        ctx.arc(rpi.x, rpi.y, plugR + 2, 0, Math.PI * 2);
+        ctx.fillStyle = hexRgba(c.bg, 0.4);
+        ctx.fill();
+      }
+    }
+
+    // Confetti on success
+    for (var i = confettiParticles.length - 1; i >= 0; i--) {
+      var p = confettiParticles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.vx *= 0.98;
+      p.rot += p.rotV; p.life -= 0.012;
+      if (p.life <= 0) { confettiParticles.splice(i, 1); continue; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = hexRgba(p.color, p.life);
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      ctx.restore();
+    }
+
+    // FAIL — the burn
+    if (failed) {
+      failFrame++;
+
+      if (failFrame < 30) {
+        var shake = (30 - failFrame) * 1.2;
+        panel.style.transform = 'translate(' + ((Math.random() - 0.5) * shake) + 'px,' + ((Math.random() - 0.5) * shake) + 'px)';
+      } else {
+        panel.style.transform = '';
+      }
+
+      if (failFrame < 10) {
+        ctx.fillStyle = hexRgba('#ff4422', 0.4 * (1 - failFrame / 10));
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      var sw = window.innerWidth;
+      var sh = window.innerHeight;
+      drawBurn(sw, sh);
+
+      if (failFrame > 150) {
+        try { window.close(); } catch (e) {}
+        if (failFrame === 151) {
+          document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0a0a0a;color:#ff4422;font-family:monospace;text-align:center;padding:2rem;gap:1rem;"><div style="font-size:clamp(1.5rem,4vw,3rem);font-weight:bold;">CRITICAL SYSTEM FAILURE</div><div style="font-size:1rem;color:#ff8866;">All connections have been severed.</div><div style="margin-top:2rem;font-size:0.9rem;color:#55e07a;">Just kidding. <a href="' + pendingHref + '" style="color:#55e07a;text-decoration:underline;">Click here</a> to continue.</div></div>';
+          return;
+        }
+      }
+    }
+
+    animId = requestAnimationFrame(drawLoop);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>

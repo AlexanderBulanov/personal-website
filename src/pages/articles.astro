@@ -1,0 +1,197 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const articles = [
+  {
+    title: 'Debugging a phantom I2C bus lockup',
+    excerpt: 'Three weeks chasing an intermittent hang on a sensor bus. Turned out to be a pull-up resistor, a ground bounce, and a lesson in trusting the oscilloscope.',
+    date: 'Feb 2026',
+    readTime: '8 min',
+    tag: 'Firmware',
+  },
+  {
+    title: 'Why your OTA update system will fail',
+    excerpt: 'Lessons from building firmware update infrastructure for 10k devices. Power loss, partial writes, and the importance of atomic commits.',
+    date: 'Jan 2026',
+    readTime: '10 min',
+    tag: 'Systems',
+  },
+  {
+    title: 'Designing gRPC APIs for embedded clients',
+    excerpt: 'Protobuf on a microcontroller with 64KB of RAM. Trade-offs between code size, flexibility, and the convenience of generated code.',
+    date: 'Nov 2025',
+    readTime: '7 min',
+    tag: 'Backend',
+  },
+  {
+    title: 'Real-time without an RTOS',
+    excerpt: 'Building deterministic timing on bare metal. Interrupt priorities, DMA chains, and why cooperative scheduling still has a place.',
+    date: 'Sep 2025',
+    readTime: '6 min',
+    tag: 'Firmware',
+  },
+  {
+    title: 'The case for boring infrastructure',
+    excerpt: 'After years of chasing the latest tools, I keep coming back to Postgres, systemd, and plain Makefiles. Here\'s why simplicity wins.',
+    date: 'Jul 2025',
+    readTime: '5 min',
+    tag: 'Opinion',
+  },
+];
+---
+
+<Layout title="Articles — Alexander Bulanov" description="Writing about firmware, backend systems, and engineering.">
+  <section class="articles-page">
+    <div class="container">
+      <div class="page-header animate-in">
+        <p class="label">Writing</p>
+        <h1 class="page-title">Articles</h1>
+        <p class="page-desc">
+          Notes on firmware, backend systems, and the
+          craft of building reliable software.
+        </p>
+      </div>
+
+      <div class="divider animate-in animate-in-delay-1"></div>
+
+      <div class="article-list">
+        {articles.map((article, i) => (
+          <a href="#" class={`article-item animate-in animate-in-delay-${Math.min(i + 1, 4)}`}>
+            <div class="article-content">
+              <div class="article-meta">
+                <span class="article-tag label">{article.tag}</span>
+                <span class="article-date">{article.date}</span>
+              </div>
+              <h2 class="article-title">{article.title}</h2>
+              <p class="article-excerpt">{article.excerpt}</p>
+            </div>
+            <div class="article-aside">
+              <span class="read-time">{article.readTime} read</span>
+              <span class="arrow">&rarr;</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .articles-page {
+    padding: var(--space-xl) 0;
+  }
+
+  .page-header {
+    max-width: var(--content-width);
+    margin-bottom: var(--space-md);
+  }
+
+  .page-title {
+    margin: var(--space-xs) 0 var(--space-sm);
+  }
+
+  .page-desc {
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+
+  .article-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-sm);
+  }
+
+  .article-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-md);
+    padding: var(--space-sm) 0;
+    border-bottom: 1px solid var(--color-border);
+    transition: background 0.2s ease;
+  }
+
+  .article-item:hover {
+    background: linear-gradient(90deg, transparent 0%, var(--color-surface) 50%, transparent 100%);
+  }
+
+  .article-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .article-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .article-date {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .article-title {
+    font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+    margin-top: 0.1rem;
+    transition: color 0.2s ease;
+  }
+
+  .article-item:hover .article-title {
+    color: var(--color-accent);
+  }
+
+  .article-excerpt {
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    max-width: 36em;
+  }
+
+  .article-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    padding-top: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .read-time {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .arrow {
+    font-size: 1.1rem;
+    color: var(--color-text-muted);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .article-item:hover .arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  @media (max-width: 640px) {
+    .article-item {
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .article-aside {
+      flex-direction: row;
+      padding-top: 0;
+    }
+
+    .arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+</style>
